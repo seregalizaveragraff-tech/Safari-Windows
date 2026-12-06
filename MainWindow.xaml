@@ -32,7 +32,7 @@
                 <!-- Блок главной кнопки запуска -->
                 <Border Background="#18FFFFFF" CornerRadius="20" Padding="24" Margin="0,0,0,16">
                     <StackPanel HorizontalAlignment="Center">
-                        <Button x:Name="BtnPower"
+                        <ui:Button x:Name="BtnPower"
                                 Width="116"
                                 Height="116"
                                 CornerRadius="58"
@@ -43,7 +43,7 @@
                                 Cursor="Hand"
                                 HorizontalAlignment="Center">
                             <ui:SymbolIcon x:Name="IconPower" Symbol="Power24" FontSize="44" Foreground="#FFFFFF" />
-                        </Button>
+                        </ui:Button>
 
                         <TextBlock x:Name="TxtStatus"
                                    Text="Отключено"
