@@ -1,0 +1,39 @@
+name: Build Safari DPI Windows
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Скачивание исходного кода
+      uses: actions/checkout@v4
+
+    - name: Установка .NET 8
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 8.0.x
+
+    - name: Загрузка ядра ByeDPI (ciadpi)
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force -Path "Engine"
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/hufrea/byedpi/releases/latest"
+        $asset = $release.assets | Where-Object { $_.name -like "*x86_64-w64.zip" } | Select-Object -First 1
+        Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "byedpi.zip"
+        Expand-Archive -Path "byedpi.zip" -DestinationPath "Engine_temp" -Force
+        Get-ChildItem -Path "Engine_temp" -Filter "*.exe" -Recurse | Copy-Item -Destination "Engine\ciadpi.exe"
+        Remove-Item "byedpi.zip", "Engine_temp" -Recurse -Force
+
+    - name: Сборка автономного приложения
+      run: dotnet publish SafariDPI.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
+
+    - name: Упаковка готовой программы
+      uses: actions/upload-artifact@v4
+      with:
+        name: SafariDPI-Windows-x64
+        path: ./publish/
