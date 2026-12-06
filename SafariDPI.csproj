@@ -15,9 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="Engine\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    <EmbeddedResource Include="Engine\ciadpi.exe" />
   </ItemGroup>
 
 </Project>
