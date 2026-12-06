@@ -23,10 +23,13 @@ jobs:
       run: |
         New-Item -ItemType Directory -Force -Path "Engine"
         $release = Invoke-RestMethod -Uri "https://api.github.com/repos/hufrea/byedpi/releases/latest"
-        $asset = $release.assets | Where-Object { $_.name -like "*x86_64-w64.zip" } | Select-Object -First 1
+        $asset = $release.assets | Where-Object { $_.name -like "*x86_64*w64*.zip" -or $_.name -like "*win64*.zip" } | Select-Object -First 1
+        if (-not $asset) { throw "Не найден архив для Windows в релизе ByeDPI" }
         Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "byedpi.zip"
         Expand-Archive -Path "byedpi.zip" -DestinationPath "Engine_temp" -Force
-        Get-ChildItem -Path "Engine_temp" -Filter "*.exe" -Recurse | Copy-Item -Destination "Engine\ciadpi.exe"
+        $exe = Get-ChildItem -Path "Engine_temp" -Filter "*.exe" -Recurse | Select-Object -First 1
+        if (-not $exe) { throw "Не найден .exe файл внутри архива" }
+        Copy-Item -Path $exe.FullName -Destination "Engine\ciadpi.exe" -Force
         Remove-Item "byedpi.zip", "Engine_temp" -Recurse -Force
 
     - name: Сборка автономного приложения
