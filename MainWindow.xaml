@@ -1,0 +1,123 @@
+<ui:FluentWindow x:Class="SafariDPI.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Safari DPI"
+                 Width="440"
+                 Height="640"
+                 MinWidth="400"
+                 MinHeight="580"
+                 WindowStartupLocation="CenterScreen"
+                 WindowBackdropType="Mica"
+                 ExtendsContentIntoTitleBar="True"
+                 Closing="Window_Closing">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Верхняя панель в стиле Safari / macOS -->
+        <ui:TitleBar Grid.Row="0" Title="Safari DPI" ShowMaximize="False">
+            <ui:TitleBar.Icon>
+                <ui:SymbolIcon Symbol="ShieldCheckmark24" Foreground="#34C759" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <!-- Основное содержимое -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,8,24,24">
+            <StackPanel>
+
+                <!-- Блок главной кнопки запуска -->
+                <Border Background="#18FFFFFF" CornerRadius="20" Padding="24" Margin="0,0,0,16">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Button x:Name="BtnPower"
+                                Width="116"
+                                Height="116"
+                                CornerRadius="58"
+                                Background="#26FFFFFF"
+                                BorderThickness="2"
+                                BorderBrush="#40FFFFFF"
+                                Click="BtnPower_Click"
+                                Cursor="Hand"
+                                HorizontalAlignment="Center">
+                            <ui:SymbolIcon x:Name="IconPower" Symbol="Power24" FontSize="44" Foreground="#FFFFFF" />
+                        </Button>
+
+                        <TextBlock x:Name="TxtStatus"
+                                   Text="Отключено"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,16,0,4" />
+
+                        <TextBlock x:Name="TxtSubStatus"
+                                   Text="Нажмите для запуска защиты"
+                                   FontSize="13"
+                                   Foreground="#99FFFFFF"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Карточка настроек и профилей -->
+                <Border Background="#18FFFFFF" CornerRadius="16" Padding="18" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Профиль обхода" FontSize="13" Foreground="#AAFFFFFF" Margin="0,0,0,6" />
+                        <ComboBox x:Name="CmbProfile" SelectionChanged="CmbProfile_SelectionChanged" Margin="0,0,0,14">
+                            <ComboBoxItem Content="Стандартный (Авто)" Tag="-i 127.0.0.1 -p 1080 -s1 -o1 -Ar -o1 -At -f-1 -r1+s -As" IsSelected="True" />
+                            <ComboBoxItem Content="Мягкий (Split + Disorder)" Tag="-i 127.0.0.1 -p 1080 -s1 -d1 -At" />
+                            <ComboBoxItem Content="Усиленный (Fake + TLS)" Tag="-i 127.0.0.1 -p 1080 -f-1 -t5 -n example.com -s1 -o1 -At" />
+                            <ComboBoxItem Content="Пользовательский" Tag="" />
+                        </ComboBox>
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Аргументы запуска" FontSize="13" Foreground="#AAFFFFFF" Margin="0,0,0,6" />
+                                <ui:TextBox x:Name="TxtArguments" PlaceholderText="-s1 -o1..." />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Локальный порт" FontSize="13" Foreground="#AAFFFFFF" Margin="0,0,0,6" />
+                                <ui:TextBox x:Name="TxtPort" Text="1080" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <TextBlock Text="Системный прокси Windows" VerticalAlignment="Center" FontSize="14" />
+                            <ui:ToggleSwitch x:Name="TglAutoProxy" IsChecked="True" HorizontalAlignment="Right" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Журнал работы (Логи) -->
+                <Border Background="#18FFFFFF" CornerRadius="16" Padding="16">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="Журнал событий" FontSize="13" Foreground="#AAFFFFFF" VerticalAlignment="Center" />
+                            <ui:Button Content="Очистить" Appearance="Transparent" Padding="8,4" FontSize="12" HorizontalAlignment="Right" Click="BtnClearLogs_Click" />
+                        </Grid>
+                        <TextBox x:Name="TxtLogs"
+                                 Height="110"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 Background="#20000000"
+                                 BorderThickness="0"
+                                 FontFamily="Consolas"
+                                 FontSize="11"
+                                 Foreground="#CCFFFFFF"
+                                 Padding="8" />
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</ui:FluentWindow>
