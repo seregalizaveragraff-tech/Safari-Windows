@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 
 namespace SafariDPI.Services
 {
@@ -11,19 +12,36 @@ namespace SafariDPI.Services
 
         public bool IsRunning => _process != null && !_process.HasExited;
 
+        private string EnsureEngineExtracted()
+        {
+            string appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SafariDPI");
+            Directory.CreateDirectory(appDataDir);
+            string targetPath = Path.Combine(appDataDir, "ciadpi.exe");
+
+            if (!File.Exists(targetPath))
+            {
+                var assembly = Assembly.GetExecutingAssembly();
+                using Stream? stream = assembly.GetManifestResourceStream("SafariDPI.Engine.ciadpi.exe");
+                if (stream == null)
+                {
+                    throw new FileNotFoundException("Встроенный ресурс ядра не найден внутри программы.");
+                }
+
+                using FileStream fileStream = File.Create(targetPath);
+                stream.CopyTo(fileStream);
+            }
+
+            return targetPath;
+        }
+
         public bool Start(string arguments)
         {
             if (IsRunning) return true;
 
-            string enginePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Engine", "ciadpi.exe");
-            if (!File.Exists(enginePath))
-            {
-                OnLogReceived?.Invoke($"[Ошибка] Не найден файл движка: {enginePath}");
-                return false;
-            }
-
             try
             {
+                string enginePath = EnsureEngineExtracted();
+
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = enginePath,
@@ -42,7 +60,7 @@ namespace SafariDPI.Services
                 _process.BeginOutputReadLine();
                 _process.BeginErrorReadLine();
 
-                OnLogReceived?.Invoke($"[Система] Движок запущен с параметрами: {arguments}");
+                OnLogReceived?.Invoke($"[Система] Движок запущен: {arguments}");
                 return true;
             }
             catch (Exception ex)
