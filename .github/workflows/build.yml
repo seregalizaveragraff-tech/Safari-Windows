@@ -28,8 +28,8 @@ jobs:
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $g.Clear([System.Drawing.Color]::Transparent)
 
-        # Координаты шестиугольного щита
-        $hex = @(
+        # Координаты шестиугольного щита с явным типом PointF[]
+        [System.Drawing.PointF[]]$hex = @(
             (New-Object System.Drawing.PointF(128, 14)),
             (New-Object System.Drawing.PointF(230, 72)),
             (New-Object System.Drawing.PointF(230, 184)),
@@ -69,7 +69,7 @@ jobs:
         $sMainPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
         $sMainPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
 
-        $sPoints = @(
+        [System.Drawing.PointF[]]$sPoints = @(
             (New-Object System.Drawing.PointF(164, 78)),
             (New-Object System.Drawing.PointF(96, 78)),
             (New-Object System.Drawing.PointF(96, 128)),
@@ -81,7 +81,7 @@ jobs:
         $g.DrawLines($sMainPen, $sPoints)
 
         # Наконечник стрелки компаса сверху справа
-        $arrow = @(
+        [System.Drawing.PointF[]]$arrow = @(
             (New-Object System.Drawing.PointF(178, 78)),
             (New-Object System.Drawing.PointF(152, 62)),
             (New-Object System.Drawing.PointF(152, 94))
@@ -118,7 +118,7 @@ jobs:
       shell: pwsh
       run: |
         New-Item -ItemType Directory -Force -Path "Engine"
-        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/hufrea/byedpi/releases/latest"
+        $release = Invoke-RestMethod -Uri "https://github.com"
         $asset = $release.assets | Where-Object { $_.name -like "*x86_64*w64*.zip" -or $_.name -like "*win64*.zip" } | Select-Object -First 1
         if (-not $asset) { throw "Не найден архив для Windows в релизе ByeDPI" }
         Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "byedpi.zip"
