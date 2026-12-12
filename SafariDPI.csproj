@@ -8,6 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>SafariDPI</AssemblyName>
     <RootNamespace>SafariDPI</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,6 +17,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Engine\ciadpi.exe" />
+    <Resource Include="app.ico" />
   </ItemGroup>
 
 </Project>
