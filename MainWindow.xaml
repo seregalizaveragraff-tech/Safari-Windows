@@ -18,10 +18,10 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Верхняя панель в стиле Safari / macOS -->
+        <!-- Верхняя панель -->
         <ui:TitleBar Grid.Row="0" Title="Safari DPI" ShowMaximize="False">
             <ui:TitleBar.Icon>
-                <ui:SymbolIcon Symbol="ShieldCheckmark24" Foreground="#34C759" />
+                <ui:SymbolIcon Symbol="ShieldCheckmark24" Foreground="#00E5FF" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
@@ -30,19 +30,26 @@
             <StackPanel>
 
                 <!-- Блок главной кнопки запуска -->
-                <Border Background="#18FFFFFF" CornerRadius="20" Padding="24" Margin="0,0,0,16">
+                <Border Background="#18FFFFFF" BorderBrush="#2500E5FF" BorderThickness="1" CornerRadius="20" Padding="24" Margin="0,0,0,16">
                     <StackPanel HorizontalAlignment="Center">
                         <ui:Button x:Name="BtnPower"
                                 Width="116"
                                 Height="116"
                                 CornerRadius="58"
-                                Background="#26FFFFFF"
-                                BorderThickness="2"
-                                BorderBrush="#40FFFFFF"
+                                Background="#1500E5FF"
+                                BorderThickness="2.5"
+                                BorderBrush="#00E5FF"
                                 Click="BtnPower_Click"
                                 Cursor="Hand"
                                 HorizontalAlignment="Center">
-                            <ui:SymbolIcon x:Name="IconPower" Symbol="Power24" FontSize="44" Foreground="#FFFFFF" />
+                            <ui:Button.Effect>
+                                <DropShadowEffect x:Name="BtnPowerGlow"
+                                                  Color="#00E5FF"
+                                                  BlurRadius="18"
+                                                  ShadowDepth="0"
+                                                  Opacity="0.45" />
+                            </ui:Button.Effect>
+                            <ui:SymbolIcon x:Name="IconPower" Symbol="Power24" FontSize="44" Foreground="#00E5FF" />
                         </ui:Button>
 
                         <TextBlock x:Name="TxtStatus"
