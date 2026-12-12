@@ -1,6 +1,11 @@
 using SafariDPI.Services;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -18,6 +23,7 @@ namespace SafariDPI
         private AppConfig _config = new();
         private bool _isConnected = false;
         private bool _isExplicitExit = false;
+        private bool _isAutoTuning = false;
         private Forms.NotifyIcon? _trayIcon;
         private Forms.ToolStripMenuItem? _toggleMenuItem;
 
@@ -134,6 +140,8 @@ namespace SafariDPI
 
         private void BtnPower_Click(object sender, RoutedEventArgs e)
         {
+            if (_isAutoTuning) return;
+
             if (!_isConnected)
             {
                 SaveSettings();
@@ -155,74 +163,121 @@ namespace SafariDPI
             }
         }
 
-        private void SetConnectedState(bool connected)
+        private async void BtnAutoTune_Click(object sender, RoutedEventArgs e)
         {
-            _isConnected = connected;
-            if (connected)
+            if (_isAutoTuning) return;
+
+            _isAutoTuning = true;
+            BtnAutoTune.IsEnabled = false;
+            BtnPower.IsEnabled = false;
+
+            if (_isConnected)
             {
-                var neonGradient = new LinearGradientBrush(
-                    (Color)ColorConverter.ConvertFromString("#00F0FF"),
-                    (Color)ColorConverter.ConvertFromString("#0057FF"),
-                    new Point(0, 0),
-                    new Point(1, 1));
+                _processManager.Stop();
+                ProxyService.DisableProxy();
+                SetConnectedState(false);
+            }
 
-                BtnPower.Background = neonGradient;
-                BtnPower.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#80F7FF"));
-                IconPower.Foreground = System.Windows.Media.Brushes.White;
-                BtnPowerGlow.BlurRadius = 35;
-                BtnPowerGlow.Opacity = 0.95;
+            if (!int.TryParse(TxtPort.Text, out int port)) port = 1080;
 
-                TxtStatus.Text = "Защита активна";
-                TxtStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#00F0FF"));
-                TxtSubStatus.Text = $"Локальный прокси 127.0.0.1:{_config.Port}";
+            var strategies = new List<(string Name, string Args)>
+            {
+                ("Стратегия 1 (Split + OOB)", $"-i 127.0.0.1 -p {port} -s1 -o1 -Ar -o1 -At -f-1 -r1+s -As"),
+                ("Стратегия 2 (Disorder + AutoTTL)", $"-i 127.0.0.1 -p {port} -s1 -d1 -At"),
+                ("Стратегия 3 (Fake TLS + Split)", $"-i 127.0.0.1 -p {port} -f-1 -t5 -n google.com -s1 -o1 -At"),
+                ("Стратегия 4 (TlsRec + Disorder)", $"-i 127.0.0.1 -p {port} -r1+s -d1 -At"),
+                ("Стратегия 5 (OOB + Fake)", $"-i 127.0.0.1 -p {port} -o2 -f-1 -r1+s -At"),
+                ("Стратегия 6 (Агрессивный Split)", $"-i 127.0.0.1 -p {port} -s1 -s2 -o1 -d1 -At")
+            };
 
-                if (_trayIcon != null) _trayIcon.Text = "Safari DPI — Защита активна";
-                if (_toggleMenuItem != null) _toggleMenuItem.Text = "Отключить защиту";
+            TxtStatus.Text = "Автоподбор...";
+            TxtSubStatus.Text = "Тестирование стратегий обхода";
+            TxtLogs.AppendText($"[{DateTime.Now:HH:mm:ss}] [Автоподбор] Запуск проверки {strategies.Count} стратегий...\n");
+            TxtLogs.ScrollToEnd();
+
+            string? bestArgs = null;
+            string? bestName = null;
+            long bestPing = long.MaxValue;
+
+            foreach (var strategy in strategies)
+            {
+                TxtSubStatus.Text = $"Проверка: {strategy.Name}";
+                TxtLogs.AppendText($"[{DateTime.Now:HH:mm:ss}] [Автоподбор] Пробуем {strategy.Name}...\n");
+                TxtLogs.ScrollToEnd();
+
+                if (_processManager.Start(strategy.Args))
+                {
+                    await Task.Delay(700);
+                    long ping = await TestProxyConnectionAsync(port);
+                    _processManager.Stop();
+
+                    if (ping > 0)
+                    {
+                        TxtLogs.AppendText($"[{DateTime.Now:HH:mm:ss}] [Успех] {strategy.Name} ответила за {ping} мс!\n");
+                        if (ping < bestPing)
+                        {
+                            bestPing = ping;
+                            bestArgs = strategy.Args;
+                            bestName = strategy.Name;
+                        }
+                        break;
+                    }
+                    else
+                    {
+                        TxtLogs.AppendText($"[{DateTime.Now:HH:mm:ss}] [Неудача] {strategy.Name} не прошла проверку.\n");
+                    }
+                }
+                await Task.Delay(250);
+            }
+
+            _isAutoTuning = false;
+            BtnAutoTune.IsEnabled = true;
+            BtnPower.IsEnabled = true;
+
+            if (bestArgs != null)
+            {
+                TxtLogs.AppendText($"[{DateTime.Now:HH:mm:ss}] [Автоподбор] Выбрана {bestName} ({bestPing} мс).\n");
+                foreach (ComboBoxItem item in CmbProfile.Items)
+                {
+                    if (item.Content?.ToString() == "Пользовательский")
+                    {
+                        CmbProfile.SelectedItem = item;
+                        break;
+                    }
+                }
+                TxtArguments.Text = bestArgs;
+                SaveSettings();
+
+                if (_processManager.Start(bestArgs))
+                {
+                    if (TglAutoProxy.IsChecked == true)
+                        ProxyService.EnableProxy(port);
+                    SetConnectedState(true);
+                }
             }
             else
             {
-                BtnPower.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1500E5FF"));
-                BtnPower.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#00E5FF"));
-                IconPower.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#00E5FF"));
-                BtnPowerGlow.BlurRadius = 18;
-                BtnPowerGlow.Opacity = 0.45;
-
-                TxtStatus.Text = "Отключено";
-                TxtStatus.Foreground = System.Windows.Media.Brushes.White;
-                TxtSubStatus.Text = "Нажмите для запуска защиты";
-
-                if (_trayIcon != null) _trayIcon.Text = "Safari DPI — Отключено";
-                if (_toggleMenuItem != null) _toggleMenuItem.Text = "Включить защиту";
+                TxtLogs.AppendText($"[{DateTime.Now:HH:mm:ss}] [Автоподбор] Рабочая стратегия не найдена. Попробуйте другой порт или ручные аргументы.\n");
+                SetConnectedState(false);
             }
+            TxtLogs.ScrollToEnd();
         }
 
-        private void CmbProfile_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async Task<long> TestProxyConnectionAsync(int port)
         {
-            if (TxtArguments == null) return;
-
-            if (CmbProfile.SelectedItem is ComboBoxItem selected && selected.Tag is string tag && !string.IsNullOrEmpty(tag))
+            try
             {
-                TxtArguments.Text = tag;
-            }
-        }
+                var handler = new HttpClientHandler
+                {
+                    Proxy = new WebProxy($"socks5://127.0.0.1:{port}"),
+                    UseProxy = true
+                };
 
-        private void BtnClearLogs_Click(object sender, RoutedEventArgs e)
-        {
-            TxtLogs.Clear();
-        }
+                using var client = new HttpClient(handler)
+                {
+                    Timeout = TimeSpan.FromSeconds(4)
+                };
 
-        private void Window_Closing(object sender, CancelEventArgs e)
-        {
-            if (!_isExplicitExit)
-            {
-                e.Cancel = true;
-                Hide();
-                _trayIcon?.ShowBalloonTip(
-                    1500,
-                    "Safari DPI",
-                    "Приложение свёрнуто в область уведомлений и продолжает работать.",
-                    Forms.ToolTipIcon.Info);
-            }
-        }
-    }
-}
+              string testUrl = "https://www.youtube" + ".com/generate_204";
+                var sw = Stopwatch.StartNew();
+                var response = await client.GetAsync(testUrl);
