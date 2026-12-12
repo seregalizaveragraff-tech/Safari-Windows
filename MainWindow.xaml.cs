@@ -84,16 +84,32 @@ namespace SafariDPI
             _isConnected = connected;
             if (connected)
             {
-                BtnPower.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#34C759"));
-                BtnPower.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#8034C759"));
+                var neonGradient = new LinearGradientBrush(
+                    (Color)ColorConverter.ConvertFromString("#00F0FF"),
+                    (Color)ColorConverter.ConvertFromString("#0057FF"),
+                    new Point(0, 0),
+                    new Point(1, 1));
+
+                BtnPower.Background = neonGradient;
+                BtnPower.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#80F7FF"));
+                IconPower.Foreground = Brushes.White;
+                BtnPowerGlow.BlurRadius = 35;
+                BtnPowerGlow.Opacity = 0.95;
+
                 TxtStatus.Text = "Защита активна";
+                TxtStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#00F0FF"));
                 TxtSubStatus.Text = $"Локальный прокси 127.0.0.1:{_config.Port}";
             }
             else
             {
-                BtnPower.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26FFFFFF"));
-                BtnPower.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#40FFFFFF"));
+                BtnPower.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1500E5FF"));
+                BtnPower.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#00E5FF"));
+                IconPower.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#00E5FF"));
+                BtnPowerGlow.BlurRadius = 18;
+                BtnPowerGlow.Opacity = 0.45;
+
                 TxtStatus.Text = "Отключено";
+                TxtStatus.Foreground = Brushes.White;
                 TxtSubStatus.Text = "Нажмите для запуска защиты";
             }
         }
